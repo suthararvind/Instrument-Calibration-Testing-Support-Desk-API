@@ -1,0 +1,52 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>SignalR Test</title>
+</head>
+<body>
+    <h3>SignalR test</h3>
+    <input id="token" placeholder="JWT token paste karo" style="width:400px">
+    <input id="ticketId" placeholder="Ticket Id" style="width:80px">
+    <button onclick="connect()">Connect</button>
+    <pre id="log"></pre>
+
+    <script src="https://unpkg.com/@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
+    <script>
+    function log(msg) {
+      document.getElementById('log').textContent += msg + '\n';
+    }
+
+        async function connect() {
+            debugger;
+      const token = document.getElementById('token').value;
+      const ticketId = parseInt(document.getElementById('ticketId').value);
+
+      const connection = new signalR.HubConnectionBuilder()
+        .withUrl('/hubs/tickets', { accessTokenFactory: () => token })
+        .withAutomaticReconnect()
+        .build();
+
+      connection.on('ReceiveComment', (id, c) =>
+        log('Naya comment (ticket ' + id + ') ' + c.userName + ': ' + c.message));
+
+      connection.on('TicketStatusChanged', (id, status) =>
+        log('Ticket ' + id + ' ka status ab: ' + status));
+
+      connection.on('TicketAssigned', (id, subject) =>
+        log('Naya ticket assign hua: #' + id + ' ' + subject));
+
+      try {
+        await connection.start();
+        log('Connected');
+        if (ticketId) {
+          await connection.invoke('JoinTicket', ticketId);
+          log('Ticket ' + ticketId + ' ke room mein join kiya');
+        }
+      } catch (e) {
+        log('Error: ' + e);
+      }
+    }
+    </script>
+</body>
+</html>
